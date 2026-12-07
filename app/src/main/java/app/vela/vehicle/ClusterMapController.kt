@@ -63,8 +63,9 @@ class ClusterMapController(
     private var renderer: CarMapRenderer? = null
     private var navJob: Job? = null
     private var adbJob: Job? = null
-    private var adbLaunched = false
-    private var navigating = false
+    private var adbLaunchJob: Job? = null
+    @Volatile private var adbLaunched = false
+    @Volatile private var navigating = false
     private var listening = false
 
     private val displayListener = object : DisplayManager.DisplayListener {
@@ -118,7 +119,7 @@ class ClusterMapController(
         val adbOn = enabled && app.vela.ui.ClusterAdbPref.on.value && adbOffered()
         route = clusterRoute(publicDisplay = public != null, adbRoute = adbOn)
         if (!adbOn && adbState.value != AdbState.OFF && !app.vela.ui.ClusterAdbPref.on.value) adbState.value = AdbState.OFF
-        if (!navigating) adbLaunched = false
+        if (!navigating) { adbLaunched = false; launchNonce = 0L }
         when {
             public != null && navigating -> {
                 if (presentation?.display?.displayId != public.displayId || presentation?.isShowing != true) show(public)
@@ -156,34 +157,71 @@ class ClusterMapController(
         renderer = null
     }
 
-    /** Starts [ClusterMapActivity] on the chosen cluster display as the shell user, once per drive. */
+    /**
+     * Starts [ClusterMapActivity] on the chosen cluster display as the shell user, for this drive.
+     *
+     * Success is the activity actually coming up — [ClusterMapActivity] flips [adbShowing] in its own
+     * onCreate once it is up and past its guard — not that `am` dispatched without an error (that only
+     * means it was accepted for launch). So a launch is retried, bounded, until the activity is up or the
+     * drive ends: a late "Allow debugging?" tap (the driver answers after the first window) or an adbd that
+     * was not ready at drive start no longer costs the whole drive. [adbLaunchJob] guards against a
+     * second concurrent launch while one is in flight.
+     */
     private fun adbLaunch() {
         val s = scope ?: return
-        adbLaunched = true
-        s.launch(Dispatchers.IO) {
-            val ids = adbDisplays() ?: return@launch
-            val names = ids.map { it.second }
-            val stored = app.vela.ui.ClusterMapPref.display.value
-            val name = stored?.takeIf { it in names }
-                ?: if (stored == null) names.firstOrNull() else null
-            val id = ids.firstOrNull { it.second == name }?.first
-            if (id == null) {
-                Log.i(TAG, "adb route: no chosen cluster display among ${names.size}")
-                support = VehicleSupport.UNAVAILABLE
-                return@launch
+        if (adbLaunched || adbLaunchJob?.isActive == true) return
+        adbLaunchJob = s.launch(Dispatchers.IO) {
+            var attempt = 0
+            while (navigating && !adbShowing && attempt < ADB_MAX_ATTEMPTS) {
+                attempt++
+                launchOnce()
+                var waited = 0
+                while (navigating && !adbShowing && waited < ADB_CONFIRM_MS) {
+                    kotlinx.coroutines.delay(ADB_POLL_MS.toLong())
+                    waited += ADB_POLL_MS
+                }
+                if (!adbShowing && navigating && attempt < ADB_MAX_ATTEMPTS) kotlinx.coroutines.delay(ADB_RETRY_MS.toLong())
             }
-            val component = "${appContext.packageName}/${ClusterMapActivity::class.java.name}"
-            val out = runCatching {
-                adb.shell("am start --display $id -f 0x18000000 --ei ${ClusterMapActivity.EXTRA_DISPLAY} $id -n $component")
-            }.getOrElse { Log.w(TAG, "adb route: start failed", it); "Error: ${it.javaClass.simpleName}" }
-            if (out.contains("Error") || out.contains("Exception")) {
-                Log.w(TAG, "adb route refused: ${out.lineSequence().firstOrNull { "Error" in it || "Exception" in it }}")
-                support = VehicleSupport.ACCESS_DENIED
-                adbState.value = AdbState.FAILED
-            } else {
-                Log.i(TAG, "cluster map (adb route) started on display $id")
+            if (adbShowing) {
+                adbLaunched = true
                 support = VehicleSupport.ACTIVE
+            } else if (navigating) {
+                Log.w(TAG, "adb route: cluster activity did not come up after $attempt attempts")
             }
+        }
+    }
+
+    /** One launch attempt: read the shell user's cluster displays, pick the chosen one, start on it. */
+    private fun launchOnce() {
+        val ids = adbDisplays() ?: return
+        val names = ids.map { it.second }
+        val stored = app.vela.ui.ClusterMapPref.display.value
+        val name = stored?.takeIf { it in names }
+            ?: if (stored == null) names.firstOrNull() else null
+        val id = ids.firstOrNull { it.second == name }?.first
+        if (id == null) {
+            Log.i(TAG, "adb route: no chosen cluster display among ${names.size}")
+            support = VehicleSupport.UNAVAILABLE
+            return
+        }
+        // A per-drive nonce the activity checks against this in-process value, so a caller-settable extra
+        // alone cannot land the activity. Positive and non-zero (am --el must not see a leading '-').
+        val nonce = (java.util.concurrent.ThreadLocalRandom.current().nextLong() and Long.MAX_VALUE)
+            .let { if (it == 0L) 1L else it }
+        launchNonce = nonce
+        val component = "${appContext.packageName}/${ClusterMapActivity::class.java.name}"
+        val out = runCatching {
+            adb.shell(
+                "am start --display $id -f 0x18000000 --ei ${ClusterMapActivity.EXTRA_DISPLAY} $id " +
+                    "--el ${ClusterMapActivity.EXTRA_NONCE} $nonce -n $component",
+            )
+        }.getOrElse { Log.w(TAG, "adb route: start failed", it); "Error: ${it.javaClass.simpleName}" }
+        if (out.contains("Error") || out.contains("Exception")) {
+            Log.w(TAG, "adb route refused: ${out.lineSequence().firstOrNull { "Error" in it || "Exception" in it }}")
+            support = VehicleSupport.ACCESS_DENIED
+            adbState.value = AdbState.FAILED
+        } else {
+            Log.i(TAG, "cluster map (adb route) start dispatched on display $id (awaiting the window)")
         }
     }
 
@@ -248,5 +286,11 @@ class ClusterMapController(
         private const val TAG = "VelaCluster"
         /** True while [ClusterMapActivity] is up on a cluster display (the adb route). */
         @Volatile var adbShowing = false
+        /** Per-drive launch nonce; [ClusterMapActivity] declines a launch that does not carry this value. */
+        @Volatile var launchNonce = 0L
+        private const val ADB_MAX_ATTEMPTS = 4
+        private const val ADB_CONFIRM_MS = 2_500
+        private const val ADB_POLL_MS = 250
+        private const val ADB_RETRY_MS = 2_000
     }
 }

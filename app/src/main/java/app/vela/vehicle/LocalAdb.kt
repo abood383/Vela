@@ -83,20 +83,23 @@ internal class LocalAdb(private val context: Context) {
     private fun run(input: DataInputStream, out: OutputStream, command: String): String {
         val local = 1
         send(out, AdbWire.open(local, "shell:$command"))
-        val text = StringBuilder()
+        // Accumulate the raw bytes and decode once at close. A multibyte UTF-8 sequence can be split
+        // across two WRTE chunks, and decoding each chunk on its own would corrupt the boundary byte
+        // (bites on non-ASCII dumpsys output, e.g. a localized display name, or any large dump).
+        val bytes = java.io.ByteArrayOutputStream()
         var remote = 0
         while (true) {
             val m = read(input)
             when (m.command) {
                 AdbWire.OKAY -> remote = m.arg0
                 AdbWire.WRTE -> {
-                    text.append(String(m.data))
+                    bytes.write(m.data)
                     send(out, AdbWire.Message(AdbWire.OKAY, local, m.arg0))
-                    if (text.length > MAX_OUTPUT) error("shell output too large")
+                    if (bytes.size() > MAX_OUTPUT) error("shell output too large")
                 }
                 AdbWire.CLSE -> {
                     if (remote != 0) runCatching { send(out, AdbWire.Message(AdbWire.CLSE, local, remote)) }
-                    return text.toString()
+                    return String(bytes.toByteArray(), Charsets.UTF_8)
                 }
                 else -> Log.d(TAG, "ignored ${AdbWire.name(m.command)}")
             }
