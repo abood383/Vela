@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -42,10 +43,15 @@ class ClusterMapActivity : Activity() {
         val vela = application as? VelaApp
         val nav = vela?.navSession?.state?.value
         val target = intent?.getIntExtra(EXTRA_DISPLAY, Display.DEFAULT_DISPLAY) ?: Display.DEFAULT_DISPLAY
-        // Only the controller's adb launch names a cluster display; anything else is declined.
-        if (vela == null || target == Display.DEFAULT_DISPLAY || !app.vela.ui.ClusterMapPref.on.value ||
-            nav == null || !nav.navigating || nav.arrived) {
-            Log.i(TAG, "cluster activity declined (no cluster target, switched off or no drive)")
+        val nonce = intent?.getLongExtra(EXTRA_NONCE, 0L) ?: 0L
+        // Only the controller's own launch is trusted: it carries the per-drive nonce the controller holds
+        // in process memory (same process — the shell only starts us). A caller-settable display extra is
+        // not enough on its own: any app could set it and land this black, untouchable, keep-screen-on
+        // window on the main screen during a drive.
+        if (vela == null || target == Display.DEFAULT_DISPLAY ||
+            nonce == 0L || nonce != ClusterMapController.launchNonce ||
+            !app.vela.ui.ClusterMapPref.on.value || nav == null || !nav.navigating || nav.arrived) {
+            Log.i(TAG, "cluster activity declined (bad/absent nonce, no cluster target, switched off or no drive)")
             finish()
             return
         }
@@ -82,9 +88,16 @@ class ClusterMapActivity : Activity() {
             Log.i(TAG, "cluster map (adb route) target=$target decor=${window?.decorView?.display?.displayId} " +
                 "activity=${displayId()} attached=${window?.decorView?.isAttachedToWindow}")
         }
-        // The drive ending, or the switch going off, takes the map down.
+        // The drive ending, OR either cluster switch going off, takes the map down — so flipping the
+        // toggle off mid-drive finishes the activity instead of leaving the map up until arrival.
         scope.launch {
-            vela.navSession.state.first { !it.navigating || it.arrived }
+            combine(
+                vela.navSession.state,
+                androidx.compose.runtime.snapshotFlow {
+                    app.vela.ui.ClusterMapPref.on.value && app.vela.ui.ClusterAdbPref.on.value
+                },
+            ) { s, clusterOn -> !clusterOn || !s.navigating || s.arrived }
+                .first { it }
             finish()
         }
     }
@@ -111,5 +124,7 @@ class ClusterMapActivity : Activity() {
         private const val SETTLE_MS = 1_500L
         /** The cluster display id the controller asked for; the activity declines without it. */
         const val EXTRA_DISPLAY = "app.vela.cluster.DISPLAY"
+        /** Per-drive nonce the controller holds in memory; the activity declines unless it matches. */
+        const val EXTRA_NONCE = "app.vela.cluster.NONCE"
     }
 }
