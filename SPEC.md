@@ -12297,6 +12297,370 @@ the book/order action. The Street View pill opens the in-app viewer, so that swi
 alone. It is hidden only when Google is off. A new review, photo or external-link surface goes
 behind the matching holder.
 
+### 10.9 BYD instrument cluster and vehicle keys
+
+Three optional integrations for a BYD head unit (DiLink), all off by default, each independent,
+none needed for ordinary navigation. The Android adapters are in `:app` `vehicle/`, the pure
+mappings and policies in `:core` `vehicle/`. Each probes for its own prerequisite and reports a
+`VehicleSupport` state; the absence of all three changes nothing on a phone, on GrapheneOS or on
+another car. Only the cluster map has been confirmed on a vehicle (a Leopard 8); the two HUD
+transports and the wheel key are proven by unit tests and clean bench launches, not yet by a car.
+What is written here is what the code does, with each claim's evidence stated where it is made.
+
+#### The cluster map
+
+`ClusterMapController` and `ClusterMapPresentation` (`:app`), `ClusterTargets` and `clusterRoute`
+(`:core`). A BYD head unit exposes its instrument cluster's projection area as public presentation
+displays owned by the container service (`com.byd.containerservice` on DiLink 5.0,
+`com.xdja.containerservice` on 5.1), each 1920 by 720, `FLAG_PRESENTATION`, touch NONE. Vela draws
+on one with the public `Presentation` API: no ADB, no `SYSTEM_ALERT_WINDOW`, no signature. Verified
+on a Leopard 8 (DiLink 5.1) on 2026-10-21: the window manager admits the `TYPE_PRESENTATION` window
+and the map renders on the cluster panel. The cluster input surfaces are matched by name, so the
+display ids differ per car (3/4/5 on a car with a passenger display, 2/3/4 on a bench without one)
+with no code change.
+
+The display names offered, in order: `shared_fission_bg_XDJAScreenProjection_1` (the idle right
+card), then `_0` (often under the stock map), then DiLink 4.0's `fission_bg_xdjaVirtualSurface`.
+Only these exact names: an aspect ratio does not make a display a cluster, and a passenger screen
+or a mirror is never offered. `ClusterTargets.pick` returns the user's chosen name only while it is
+present and never falls through to another display, because a name vanishes for a moment when the
+cluster mode changes. The adb-only test hook `debug.vela.tune.clusterAnyDisplay` offers any
+presentation display, for an emulator.
+
+The map is the same `CarMapRenderer` Android Auto uses (10.6), reading the one `NavSession`, so the
+cluster, the phone and Android Auto show one route, maneuver and distance. The renderer takes a
+plain `Context` so it can host a surface of Vela's own; its speed badge is off on the cluster,
+which has its own. A box in the top-left corner (`ClusterTripBox`, on both the Presentation and the
+adb route) shows the time left centered on the top row and, below it, the distance left and the
+arrival clock time ("12.4 km · 14:32"), from `remainingDuration` and `remainingDistance` through
+the phone's `formatDuration`, `formatDistance` and `formatClock`, so it follows the unit and 12/24
+hour settings. It is styled like the phone's turn banner: white text on the banner green
+(`#00654F`) while the drive is on track, on red (`#D93838`) when it is behind or delayed
+(`ClusterEta`): behind means the arrival time has slipped past the one the drive
+started with by more than 2 min or 5 % of the planned trip, whichever is larger; delayed means a
+traffic ratio past 1.4, the phone's own red threshold. The baseline is kept per destination (about
+100 m cells), so a reroute keeps it and a new destination resets it. It redraws only when the
+shown text or color changes and hides when no drive is on. Text is 21 sp (time) and 15 sp
+(distance). It renders only while a drive is on and is torn down when the drive ends or the
+display goes away (a `DisplayManager.DisplayListener`). The Presentation is hosted from the top
+Activity (`TopActivity`), because a Presentation built from the application context can be refused
+a window token. The cluster shows this display only while its own navigation view is on, which the
+app cannot switch; the driver turns that on.
+
+Routing precedence (`clusterRoute`): the public display first, always. The adb route is used only
+when the app sees no cluster display of its own and the driver has turned it on. A Presentation
+refused on a display that exists reads ACCESS_DENIED and never falls back to adb.
+
+The **Show the map without a drive** switch (`ClusterAlwaysPref`, key `cluster_map_always`, off)
+keeps the cluster map up while no route is active: with it on, the controller treats the map as
+due whenever the cluster map switch is on (`navigating || (enabled && always)`), drawing the
+renderer's follow map on the cluster and keeping the `ClusterMapActivity` adb route from finishing
+when no drive is on. Off, the map appears only while a drive is on and comes down when it ends.
+With no drive, `ClusterTripBox` stays hidden (it only shows a trip). `ClusterMapActivity` observes
+the cluster switches directly as well as the nav state, so turning either switch off finishes the
+adb-route activity even though a settings change does not emit a nav-session update. When the
+cluster map switch is on, the browse map's top-right stack carries a driver-cluster button beside
+the layers button (`LayersCorner`). The button flips `ClusterAlwaysPref` through the same
+`vela_settings` key as Settings and calls the cluster controller, so the cluster map appears or
+hides without a drive. The button takes the same round or square shape as the map buttons and
+the compass moves below the whole stack.
+
+#### The adb cluster route
+
+Some DiLink 5.1 firmware hides the container's cluster displays from apps. On a Leopard 8 in
+November 2026, `DisplayManagerGlobal.getDisplayIds` returned `ivi` and `fse` to the app uid and all
+five displays (adding `fission_bg_XDJAScreenProjection` and `shared_..._0` and `_1`) to the shell
+uid, with the cluster displays flagged `FLAG_PRESENTATION` only, not private. Network debugging on
+or off does not change what the app sees.
+
+The route reaches those displays as the shell user through the head unit's own adbd:
+
+- `LocalAdb` (`:app`) connects to `127.0.0.1:5555`, signs adbd's token with Vela's 2048-bit RSA key
+  (no-backup storage, `vela_adbkey`), and offers the public key when adbd does not know it, which
+  shows the car's "Allow debugging?" prompt. One connection per command. `AdbWire` (`:core`) holds
+  the framing, the mincrypt public key format, the SHA-1 DigestInfo padding and the display list
+  parser, all unit-tested.
+- `dumpsys display | grep mBaseDisplayInfo` lists the shell user's displays;
+  `ClusterTargets.adbCandidates` keeps the known cluster names with `_0` first. On that car the
+  cluster's map view composites `_0`, where the stock cluster map runs, and holds `_1` at 1 by 1;
+  Vela's window on `_0` sits above the stock map and was seen on the cluster.
+- When a drive starts, `am start --display <id> -f 0x18000000 -n <pkg>/app.vela.vehicle.ClusterMapActivity`
+  opens the map on the chosen display, once per drive. `ClusterMapActivity` is exported so the shell
+  can start it. It declines unless the launch carries the cluster display id
+  (`--ei app.vela.cluster.DISPLAY <id>`, which only the controller sets), the cluster map is on and
+  a drive is running, and it finishes by itself when the drive ends, so teardown needs no second adb
+  call. It does not trust its own display id: BYD's window manager creates it on display 0 and moves
+  it, and `Activity.getDisplay` and the decor view's display both kept reporting 0 after the move.
+  It handles the move itself (`configChanges`).
+
+All BYD vehicle settings live on their own top-level Settings page ("BYD vehicle",
+`SettingsSection.VEHICLE`, the `DirectionsCar` hub row after About): the cluster firmware path, the
+cluster map, the cluster turn arrows, the windshield HUD, the steering-wheel voice button and the
+cluster and wheel status readout. Navigation no longer carries the cluster group and Diagnostics
+no longer carries the status group. The hub search index points the vehicle labels at VEHICLE.
+
+The driver picks the cluster firmware path ("Cluster software version", `ClusterFirmwarePref`,
+pre-0926 by default): the app cannot read the BYD software version, so the path is a choice, not
+a detection. Before 0926 the cluster display is visible to apps and the adb route is not offered.
+0926 and later may hide the cluster displays from apps: the adb route becomes available and the
+settings page offers the switch ("Reach the cluster through debugging", `ClusterAdbPref`, off)
+only under "No cluster display found on this device". `adbOffered()` is
+`ClusterFirmwarePref.adbPath && targets().isEmpty()`, so a car where the Presentation path works,
+or a pre-0926 car, never uses adb. Switching back to pre-0926 resets the adb state to OFF. With
+the switch on, the picker lists the names the shell user sees. States: OFF, CONNECTING,
+AWAITING_APPROVAL, READY, NO_ADB (nothing listening on 5555), FAILED (adbd or `am` refused).
+The route needs network debugging left on in the car.
+
+#### The windshield HUD transports
+
+Two independent maneuver-icon tables, each tested, neither derived from the other.
+
+The FCE cluster HUD: `FceCarPropertyTransport` and `FceClusterHud` (`:app`); `FceProperties`,
+`FceIcons`, `FceClusterOutput` and `clusterNavOutput` (`:core`). Some BYD head units run a vehicle
+HAL, `fce_misc_service_hal_property`, interface `com.fce.misc.proxy.hardware.property.ICarProperty`,
+whose cluster navigation view takes integer vehicle properties the stock app leaves empty. Vela
+writes them: `setProperty` is transaction 5, and the parcel is the interface token, a non-null
+marker, the property id, area 0, status 0, timestamp 0, the value class `java.lang.Integer`, then
+the value. The service does not check the caller, so there is no root or ADB. The properties are
+NAVI_STATUS `0x214000a5` (2 navigating, 1 cruise, 0 closed), ICON `0x21400099`, ICON_SET_2
+`0x2140009a` (held at 0), and DISTANCE `0x21400098` in meters (a 17-bit signal, max 131071). Status
+2 opens the view before the first glyph; only a changed value is written again; the stock end
+sequence (blank, cruise, closed) runs on stop. The glyph table is the cluster's own, right-hand
+traffic: straight 16, slight right 17, slight left 18, right 20, left 19, sharp left 21, sharp
+right 22, U-turn left 23, U-turn right 24, roundabout exits 1 to 10 the consecutive codes 42 to 51
+else enter 53, destination 3, none 0. The distance is rounded to 10 m under 1 km and 100 m above,
+because the cluster formats kilometers itself. The service is absent on benches .165 and .39, so
+Vela's write path has not run against a real HAL. The property meanings are from one vehicle's
+observed behavior, so the feature is opt-in; what is confirmed on that one car is the property
+meanings, not a HUD Vela drove on the cluster. The controller probes the HAL on each navigation
+update, so a service that appears after launch still attaches.
+
+The SOME/IP windshield HUD: `SomeIpHudFrame` and `SomeIpHudArrows` (`:core`), `SomeIpHudTransport`
+and `SomeIpHud` (`:app`). A BYD head unit's windshield glass reads a road-info frame published over
+the gateway `com.ts.car.someip.service`, an exported, permission-free Binder service. Vela binds it
+and fires the frame: no ADB, no permission. The frame is the proven minimal one, an inner
+HudRoadInfoNotifyStruct wrapped as outer field 1, with field 2 counter, field 6 layout (1 guiding,
+255 clear), field 7 empty lane picture, field 8 the maneuver arrow as a transparent PNG (Vela's own
+glyph), field 9 distance floored at 11 m, field 10 the road (<= 200 UTF-8 bytes, cut on a character
+boundary, so a multi-byte name truncates like the reference and not by character count), field 16
+NavigatingStatus (2 guiding, 1 idle), field 26 the ETA "HH:mm", and field 28 the maneuver id.
+`SomeIpHudFrame` is a small protobuf writer so the bytes are byte-exact and unit-tested.
+
+The maneuver id reads two vocabularies: the BYD map app's (left 1, right 2, slight 3 and 5, sharp 7
+and 8, U-turn 9 and 10, straight 11, roundabout enter 13 or 14 clockwise, exit 24 or 23, destination
+48) and a third-party native-arrow set (sharp folded to 1 and 2, U-turn 7 and 8, and 99 for any
+maneuver with no glyph of its own). Vela sends the native-arrow set, which is what the proven
+picture-in-field-8 senders use; the picture in field 8 carries the real arrow either way. The table
+shares no turn code with the FCE glyphs, which a test pins, so the two transports cannot corrupt one
+another.
+
+The transport does a TYPED bind: the intent type is Vela's own package, which the gateway requires.
+A typeless bind NPE-crashes the gateway process, and the factory AR-HUD it hosts, on unbind. The
+Intent prefers the exported manager class by name
+(`com.ts.car.someip.service.manager.SomeIpServerService` under package `com.ts.car.someip.service`,
+action `com.ts.car.someip.SomeIpServerService`), which is the component proven windshield senders
+bind, and falls back to resolving the action within the package when a firmware exports the manager
+under a different class. `available` is true when either resolves. The session is a typed bind, then register a
+callback (a minimal Binder stub that answers the gateway's callbacks), then start the service
+(`0x000B010A00010000`, accepted on return code 0 or 13) before the first fire, then fire the frame
+on topic `0x0004010A00018001` (accepted on 0; re-offer and retry once on 11), re-fired on a 1 second
+keepalive so the glass does not blank, one blank frame to clear, and stop on teardown. A bind that
+never reaches a started service within 3 s is unbound; a fire that leaves a dead binder, a refused
+start, a dead binding or a null binding resets it the same way. Each such failure backs off a delay
+that grows with the count before the next attempt, and after a cap the transport gives up until the
+next drive, so a crash-looping gateway is not hammered; in rich mode a few failures also drop the
+0x8003 map window and the fast cadence and keep only the road frame. The controller probes the
+gateway once while idle (off the main thread) and on each navigation update once guiding, so a
+service that appears after launch still attaches. Every transaction runs on one background thread, because a wedged gateway
+can block a transact and must never reach the main thread. Off unless the head unit has the gateway
+and the user turned it on.
+
+`SomeIpHudFrame` is a deterministic writer. `SomeIpHudParityTest` hand-encodes the wire bytes the
+documented HUD contract specifies, independently, and asserts the whole frame equals them for a
+representative guidance frame and the boundary cases: the outer wrap, every field's number, wire
+type and value in order, the distance floor at 11 m, the road truncation at 200 UTF-8 bytes on a
+character boundary, and the clear frame. A wrong wire type, value, encoding or field order fails it.
+This is serialized-byte parity with the contract over the tested vectors, not only field order; it
+is not a comparison against another app's running serializer, and it does not claim every possible
+payload. Field 28 is the native-arrow table, pinned separately, and shares no code with the FCE
+glyphs.
+
+The runtime decision (`someIpHudGuiding`, `:core`) is a pure function and is unit-tested: it guides
+only while the feature is on and the drive is navigating, not paused, not arrived, with a maneuver;
+a stop, an arrival, a pause or a reroute with no maneuver yet falls through to one clear frame, so
+the glass never holds a stale arrow. On a DiLink 5.1 bench the transport was exercised against the
+real gateway: it bound with its own package as the intent type (a separate binding from the head
+unit's own), register, start and fire raised no error, and force-stopping the app drove the gateway's
+own `onUnbind` cleanly, with the gateway and the system SOME/IP services all surviving. That is the
+unbind a null type crashes, confirmed safe on a real gateway. Not yet proven: a real glass has not
+rendered a Vela frame (a bench has no windshield HUD), and the field-7/8 bytes-versus-repeated-int
+reading is the renderer's per-car parse, not the sender's concern. The keepalive is 1 s, inside the
+roughly 2 s the glass holds a frame; the
+reference re-sends at 300 ms, and the slower cadence is the proven choice on the other BYD apps on
+this path.
+
+Two field results seen across cars are not frame defects. A Leopard 7 was dark on the glass with a
+SOME/IP sender; its windshield arrow is a CAN instrument signal (GUIDE_INFO_SIMPLE), not a SOME/IP
+frame. The shell and daemon writes of that register need privileged or ADB access the app does not
+have; the one delivery that needs neither, the factory ClusterDebug receiver, is not shipped (see the
+reachability table). The Leopard 7 arrow stays unsupported and is not faked. A DiLink 5.0 cluster drew the arrow and distance but
+not the road text: that glass does not render field 10 (another SOME/IP sender gets the same result
+there), so the frame, which carries the road in field 10 like the reference, is correct and the
+limit is car-side. The ETA in field 26 is sent by the reference too; it is pinned by a test and not
+yet confirmed on a drive. U-turns send id 7 (right-hand traffic); the reference splits 7 and 8 by
+driving side, which Vela's maneuver model carries no field to express.
+
+A richer road frame is sent when Settings > Navigation > Instrument cluster > "Detailed windshield
+guidance" is on (`SomeIpHudPref.detailed`, stored as `someip_hud_detailed`, default off, offered
+while the windshield display is on), or when the adb dial `debug.vela.tune.hudRich` forces it. It
+matches what a known-good third-party sender publishes. It was seen on a Leopard 8 (see The
+windshield road text); off by default because no other car has been checked, so the bench-verified
+frame above is byte-identical unless it is turned on. When on, `SomeIpHudFrame.guidanceRich` adds, from Vela's own route and
+distance traveled: the remaining route (fields 3 and 4) and its time text (field 27), the route
+progress (field 33), the route-snapped vehicle point (fields 19 and 20) and its heading (field 32), a
+world-anchored guide line clipped from the car to 120 m past the maneuver (field 30,
+`SomeIpGuideLine`) and the maneuver point (field 31), with a lane count in field 5 and the stock
+maneuver vocabulary in field 28 (`SomeIpHudArrows.LAUNCHERMAP`). It never sends a made-up position:
+each field is omitted when its value is absent, and the vehicle point is the route-snapped position,
+so no raw fix is plumbed. The resend drops to 500 ms in this mode. Speed and altitude (fields 21 and
+22) are not sent, because the controller has no live fix for them. Pinned byte-for-byte and by field
+by `SomeIpHudRichTest`; `SomeIpGuideLine` formats coordinates in US locale so a comma decimal cannot
+corrupt the line JSON. The guide line and the vehicle point are built from the route's own polyline,
+the one traveled distance is measured along, with the cumulative distances cached per route; the line
+is bounded at 256 points and a straight two-point approach is densified so field 30 is still sent.
+
+In rich mode the glass also receives the 0x8003 map window (`TOPIC_MAP`) the same sender publishes.
+Vela has no map engine on this path, so `SomeIpMapCard` draws a 300 by 180 maneuver card (the arrow,
+distance, road and a remaining-route line) rather than a live map, Base64-encoded as outer field 1.
+It is rendered on the transport worker thread, once per content change, the distance quantized to
+display granularity so it does not re-render every meter, and the keepalive resends the cached bytes;
+a black card is sent on clear and on a drop back to the minimal frame. The road frame still governs the service, so a map fire
+never drives recovery on its own. This feeds a renderer whose nav layer waits for the map window;
+whether that matters, and whether a real map rather than a card is needed, is a per-car question a
+drive settles (the only map-window render on record is a third-party result on one car, and the Denza
+N9 renderer does not read the field). Off by default with the rest of the rich frame.
+
+#### Roundabouts on the route line
+
+Google often calls a small roundabout, or one left at its first or last exit, a plain turn, and its
+roundabout steps carry no geometry. `RoundaboutDetect.annotate` (`:core`) adds
+`Maneuver.roundabout` where the route line shows one. It runs in `DirectionsParser`, on every route
+`GoogleMapsDataSource.directions` returns, and again on what `nameRoute` returns, because naming
+rebuilds the steps (a `GOOGLE_LINE_NAMED` route had lost the parser's geometry). Between the
+previous and the next step (12 m short of each, at most 70 m before and 200 m after the step;
+a roundabout step's window runs 40 m past its exit step), the line is resampled every 4 m and its
+turning summed. A step is a roundabout when the total turning exceeds the net turn by at least
+100 degrees and each direction turns at least 35 degrees: the veer to enter and the curve round the
+ring. The exit angle is the net turn; the ring circulates the way the larger share of the turning
+goes. A Google roundabout step always gets geometry, and its exit step takes the same. Only display
+reads the geometry: the banner, the steps list and the HUD draw the roundabout glyph for any step
+that has it, and the step's type and instruction are unchanged, so the voice still says what
+Google said. The HUD logs, once per step, what the detector measures there (`rbProbe`: the
+route source, whether the step has geometry, total left and right turning, the excess and the
+window length), angles and meters only. On a Leopard 8 drive, November 2026, a roundabout Google
+called a left turn read as a -117 degree exit, and the plain right turn after it as right 107,
+left 1, excess 2.
+
+#### The windshield road text
+
+The road field (f10) is `HudRoadText.of(maneuver)`, as the phone's banner reads it: for a highway
+exit, the exit number and the step's "toward" sign ("Exit 12B · Folsom Blvd"); at a roundabout,
+the ordinal exit and the road ("3rd exit · Elm St"); otherwise the road entered. The road name is
+taken from the step instruction first ("... onto Elm St"), then the maneuver's road, then its ref,
+because a map-matched road can be in the local script while the instruction is in the app language.
+A name with letters outside Latin script is left out, and Street, Road, Avenue, Boulevard, Highway
+and Drive are shortened, because that glass drew Latin text only and about nine characters wide
+(the first nine characters of a longer name), so the exit comes first. The roundabout exit is the maneuver's
+`roundaboutExit`, else read from the instruction ("take the 3rd exit", "third exit"). Before that,
+the instruction and road are romanized with the banner's own table (`SpokenScript.forDisplay` over
+`roadNameLatin`, the basemap's name:en or name:latin, shared with `SomeIpHud.roadNameLatin`), so a
+turn onto a street the map names in Arabic shows its English name, as the banner does. Invisible
+direction marks are stripped.
+On a Leopard 8 (DiLink 5.1), November 2026, in rich mode: the glass drew field 10 under the
+distance for a 21-byte Latin name and showed nothing for the 60-byte Arabic road of the same turn,
+and it drew its own arrow glyph from field 28, ignoring the field-8 picture. Its roundabout glyph
+(code 13) is one circle with a straight arrow whatever the exit; code 15 drew a left arrow, and a
+short sweep of codes 12 to 60 identified no per-exit glyph, so the exit is carried in the text. In
+rich mode the arrow for a roundabout follows its exit (`SomeIpHudArrows.roundaboutAsTurn`, from
+`exitAngleDeg`): within 30 degrees of straight the roundabout id stays; to 60 degrees the slight
+turns; to 150 the left or right turn; beyond that the U-turn. The minimal frame keeps the stock ids.
+Google steps carry no roundabout geometry, so the angle is measured on the route line
+(`RoundaboutExitAngle`: the bearing over the last 30 m before the entry against the first 30 m after
+the exit step). That glass draws a roundabout from the field-8 picture, not field 28: it kept the
+stock circle-with-straight-arrow picture while field 28 said left. So the picture for a roundabout
+with a known angle is `HudRoundaboutPicture`: the entry from the bottom, a thick arc round to the
+exit, the rest of the ring thin, and an arrow out at the angle; traffic is taken as
+counter-clockwise when the route does not say. The patterns are English; an instruction
+that does not match falls back to the road. The 200-byte cap still applies.
+
+Two adb-only dials help learn another glass on a drive: `debug.vela.tune.hudArrow <n>` sends a
+fixed field-28 code, and `debug.vela.tune.hudRoad "<text>"` replaces the road text. The HUD logs
+each frame's maneuver type, distance and the road text's length and script, never the name.
+
+#### No-ADB reachability of each cluster and HUD transport
+
+What each BYD navigation output needs, and whether Vela (no ADB, no root, no platform signature)
+can reach it. Vela ships the first three and leaves the last two out.
+
+| Transport | Contract | Reachable without ADB | Evidence |
+| --- | --- | --- | --- |
+| Cluster map (Presentation) | Public `Presentation` on a container-owned cluster display, matched by name | Yes | Vehicle-verified on a Leopard 8; the WMS admits the window and the map renders |
+| FCE cluster HUD | `setProperty` txn 5 on `ICarProperty`, caller not checked | Yes, where the service exists | Service absent on benches .165 and .39; property meanings seen on one car; builder and write order unit-tested; write path not run on a car |
+| SOME/IP windshield HUD | Fire a frame on the exported, permission-free `com.ts.car.someip.service` gateway (manager class bind) | Yes, where the gateway exists | Byte-exact frame unit-tested; on a DiLink 5.1 bench the typed bind, start, fire and a clean unbind were confirmed against the real gateway, which survived; late attach, stuck-bind recovery, rebind backoff, a give-up cap and a rich-to-minimal fallback are code paths, not yet run on a car; no glass render seen (bench has no HUD glass) |
+| CAN / FID instrument writes | `autoservice` transaction 6 from the shell uid, or the typed instrument SDK from a shell-spawned daemon | No | A Leopard 7's arrow is drawn by `GUIDE_INFO_SIMPLE`, confirmed with a shell write; Vela has no shell uid, no daemon and no signature permission, so it does not write these |
+| ClusterDebug feature records | Broadcast `byd.hud.NAVIGATION` to the system receiver `com.byd.clusterdebug/.BroadcastReceiverCAN` | Yes, where the receiver exists (exported, no permission) | It posts the same instrument registers that otherwise need the signature permission `BYDAUTO_INSTRUMENT_SET`, so it is a factory debug channel, not a public API. A fingerprint, signer and version check seen in another app is that app's own allowlist, not a lock on the receiver. Delivery is confirmed on one car, render is not (that car stayed dark). Not shipped in Vela |
+
+The AutoNavi cluster broadcast a fourth-party app uses (`AUTONAVI_STANDARD_BROADCAST_SEND`) is not
+shipped: on the observed IVI and DiLink 5.0 head units the receiver is gated off and writes nothing,
+so it is not a working no-ADB path and would be dead code.
+
+#### The steering-wheel voice key
+
+`SteeringWheelService` (`:app`, an accessibility key filter), `WheelKeys` and `WheelKeyRouter`
+(`:core`). A BYD head unit delivers wheel buttons to an app through its own accessibility key
+filter, before the stock handler. Vela's service requests key filtering
+(`flagRequestFilterKeyEvents`, `canRequestFilterKeyEvents`), reads no screen content
+(`canRetrieveWindowContent` false, the only event type `typeWindowStateChanged`), and is off until
+the user turns it on in Android Settings. While off, every other feature works and no key is
+touched.
+
+It takes only the voice keys (304, its long code 312, and the companion codes 327 and 328 some
+cars send), and only while Vela is guiding. The press repeats the current spoken instruction
+(`NavSession.repeatInstruction`, which speaks through a mute because the press asked for it).
+Keycodes vary by model and firmware, so these are the codes seen on some cars, not a promise for
+every one. A press is owned whole or not at all: the down, repeated downs, a folded long code, a
+late long code within 350 ms of the release, and the companion code all go the same way as the
+first down, so the car never gets a release without its press. A press that started before the
+drive, and any voice key with no drive on, passes to the car. A press with no release for 3 s is
+dropped. Every other key (home, back, call, media, the custom star keys) always passes.
+
+Vela makes no call, so it does not answer or end one and does not listen for the Bluetooth hang-up
+broadcast `com.byd.btcall.action.CLOSE_BLUETOOTHSETTING`; the car's own phone app keeps handling
+calls. `WheelKeys` records the call and media codes as passed so the intent is explicit.
+
+#### Capability model and diagnostics
+
+`VehicleSupport` (`:core`) separates ACTIVE, AVAILABLE, NOT_PRESENT, ACCESS_DENIED, UNAVAILABLE,
+FAILED, UNKNOWN and NOT_IN_THIS_BUILD. `VehicleCapabilities` (`:app`) reads each state at the moment
+it is asked, from the live display list, the service presence and the controllers' own state; it
+caches nothing and probes nothing aggressively. Settings > BYD vehicle shows one line per capability
+(the "Cluster and wheel status" group), and the debug export carries the same states plus the
+display list (the `vehicle` field). The Other HUD preference (`OtherHudPref`, key `other_hud_on`,
+off) switches the windshield HUD to the BYD Mate HUD frame (`OtherHudFrame`, `HudProtobufBuilder`
+field order, gaode id table) instead of the built-in frame; the settings page shows it as the
+optional **Other HUD** toggle under the windshield HUD. No analytics, no telemetry, no backend, no vehicle identifier
+and no position: capability names and display names only.
+
+The adb cluster route line reads NOT_PRESENT ("not used on pre-0926 software") on the pre-0926
+path, NOT_PRESENT ("not needed") where the app sees a cluster display, and otherwise follows the
+route's state.
+
+The four controllers (cluster map, FCE cluster HUD, SOME/IP windshield HUD, and the capability
+read) start in `VelaApp` on a process-long scope and follow the shared `NavSession`; the
+steering-wheel filter is its own accessibility service. The settings holders are `ClusterMapPref`,
+`FceClusterHudPref` and `SomeIpHudPref` (2.3); the wheel key filter's state is read from the system,
+not stored. Every user string is in `res/values/strings.xml`.
+
 ---
 
 ## 11. Remote resilience

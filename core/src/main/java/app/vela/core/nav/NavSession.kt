@@ -616,6 +616,19 @@ class NavSession @Inject constructor(
         scope.launch { voice.prepareAll(lines, SpokenPieces.forDrive(imperial)) }
     }
 
+    /**
+     * Says the upcoming instruction again on request (a steering-wheel voice key, SPEC 10.9). It
+     * speaks through a mute, because the press asked for it. False when there is nothing to say.
+     */
+    fun repeatInstruction(): Boolean {
+        val s = _state.value
+        if (!s.navigating || s.paused || s.arrived) return false
+        val text = s.route?.maneuvers?.getOrNull(s.nav.stepIndex)?.spokenInstruction() ?: s.maneuverText
+        if (text.isBlank()) return false
+        voice.speak(text, interrupt = true, ignoreMute = true)
+        return true
+    }
+
     fun stop() {
         RoutingPrefs.clearTrip() // "Avoid tolls this trip" and the Drive options' choices end with the drive
         quietStart = false

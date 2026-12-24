@@ -30,6 +30,7 @@ import app.vela.ui.settings.sections.PlacesSettingsScreen
 import app.vela.ui.settings.sections.QuickChipsSettingsScreen
 import app.vela.ui.settings.sections.SavedPlacesSettingsScreen
 import app.vela.ui.settings.sections.SearchSettingsScreen
+import app.vela.ui.settings.sections.VehicleSettingsScreen
 import app.vela.ui.settings.sections.VoiceSettingsScreen
 
 // A page preview must not steal keypad focus from the page the user is leaving.
@@ -123,6 +124,7 @@ fun SettingsScreen(vm: MapViewModel, navController: androidx.navigation.NavHostC
                         SettingsSection.DIAGNOSTICS -> DiagnosticsSettingsScreen(vm, onBack = toHub, onCloseSettings = close)
                         SettingsSection.BACKUP -> BackupSettingsScreen(onBack = toHub)
                         SettingsSection.ABOUT -> AboutSettingsScreen(vm, onBack = toHub)
+                        SettingsSection.VEHICLE -> VehicleSettingsScreen(onBack = toHub)
                     }
                 }
             }

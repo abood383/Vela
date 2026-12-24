@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vela BYD - BYD vehicle settings (latest)</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#12151a;color:#e8eaed;font-family:Roboto,"Segoe UI",Arial,sans-serif}
+  .top{padding:18px 24px 4px;font-size:18px;font-weight:600;color:#c9d1dc}
+  .top small{display:block;margin-top:5px;font-size:12.5px;font-weight:400;color:#8e99a8;line-height:1.45}
+  .row{display:flex;flex-wrap:wrap;gap:18px;padding:14px 24px 24px;align-items:flex-start}
+  .phone{width:372px;background:#101318;border:1px solid #2f3742;border-radius:22px;overflow:hidden;flex:0 0 auto}
+  .topbar{height:56px;padding:0 8px 0 4px;display:flex;align-items:center;gap:6px;background:#171b22;border-bottom:1px solid #232a34;font-size:19px;font-weight:600}
+  .back{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:300;color:#c5ccd8}
+  .intro{padding:8px 18px 0;font-size:12.5px;line-height:17px;color:#98a3b3}
+  .groupTitle{padding:14px 18px 2px;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#8ab4f8}
+  .rowItem{display:flex;align-items:flex-start;gap:14px;padding:10px 18px}
+  .txt{flex:1;min-width:0}
+  .label{font-size:15px;line-height:20px;color:#e8eaed}
+  .hint{margin-top:2px;font-size:12.5px;line-height:17px;color:#98a3b3}
+  .hint.good{color:#83d7b0}
+  .sw{flex:0 0 42px;width:42px;height:24px;border-radius:14px;position:relative;background:#333c48;border:1px solid #596476;margin-top:3px}
+  .sw.on{background:#3b6ff0;border-color:#3b6ff0}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#b8c2d2}
+  .sw.on::after{right:2px;left:auto;background:#fff}
+  .pickRow{display:flex;align-items:center;gap:12px;padding:8px 12px;margin:0 14px 4px 16px;border-radius:10px;background:#171e28;font-size:13.5px;color:#d6dde8}
+  .pickRow.sel{background:#25314a;border:1px solid #3d5783}
+  .radio{width:15px;height:15px;border:2px solid #8491a6;border-radius:50%;flex:0 0 auto}
+  .pickRow.sel .radio{border-color:#8ab4f8;background:radial-gradient(#8ab4f8 0 3px,transparent 4px)}
+  .divider{height:1px;background:#232a34;margin:5px 16px}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:10px;background:#2c3f63;color:#b9d2ff;margin-left:6px;vertical-align:1px}
+  .note{width:480px;font-size:13px;line-height:19px;color:#b2bdcc}
+  .note h3{margin:0 0 8px;font-size:14px;color:#dbe3ee}
+  .note p{margin:0 0 10px}
+  .note code{font-family:Consolas,monospace;font-size:12px;color:#cfe0ff;background:#19212c;border-radius:4px;padding:1px 5px}
+  ul{margin:0 0 12px;padding-left:18px}
+  li{margin-bottom:6px}
+</style></head><body>
+<div class="top">BYD vehicle settings — current state of the code (mockup, not a device screenshot)
+  <small>3 items visible on both firmware paths; new optional “Other HUD” toggle after Detailed windshield guidance.</small>
+</div>
+<div class="row">
+
+  <div class="phone">
+    <div class="topbar"><span class="back">‹</span> BYD vehicle</div>
+    <div class="intro">BYD vehicle integrations, all off by default. A phone or an unrelated head unit offers none of them.</div>
+    <div class="groupTitle">Instrument cluster</div>
+
+    <div style="padding:2px 18px 2px 18px;font-size:12.5px;color:#98a3b3">Cluster software version</div>
+    <div class="pickRow sel"><span class="radio"></span> 0926 and later (reach the cluster through debugging)</div>
+    <div class="pickRow"><span class="radio"></span> Before 0926 (no debugging needed)</div>
+    <div style="padding:4px 18px 6px;font-size:12px;line-height:17px;color:#98a3b3">0926 and later can hide the cluster display from apps. With network debugging on in the car, Vela identifies the cluster screen through the car's own debugging connection.</div>
+    <div class="divider"></div>
+
+    <div class="rowItem">
+      <div class="txt"><div class="label">Map on the instrument cluster</div><div class="hint">Draw Vela's navigation map on the driver's cluster display while you drive, on a car that offers one.</div></div>
+      <div class="sw on"></div>
+    </div>
+    <div class="hint" style="padding:0 18px 4px 18px">No cluster display found on this device.</div>
+    <div class="rowItem" style="padding-top:2px">
+      <div class="txt"><div class="label">Reach the cluster through debugging</div></div>
+      <div class="sw on"></div>
+    </div>
+    <div class="hint good" style="padding:0 18px 6px 18px">Connected. Pick the cluster display below.</div>
+    <div class="pickRow sel"><span class="radio"></span> Choose automatically</div>
+    <div class="pickRow"><span class="radio"></span> shared_fission_bg_XDJAScreenProjection_0</div>
+
+    <div class="divider"></div>
+    <div class="rowItem"><div class="txt"><div class="label">Turn arrows on the cluster</div><div class="hint">Send the turn arrow and distance to the cluster's built-in navigation view on a car that supports it.</div></div><div class="sw"></div></div>
+
+    <div class="divider"></div>
+    <div class="rowItem"><div class="txt"><div class="label">Windshield head-up display</div><div class="hint">Send the turn arrow, distance, road and arrival time to the car's windshield display while you drive, on a car that has one.</div></div><div class="sw on"></div></div>
+    <div class="rowItem"><div class="txt"><div class="label">Detailed windshield guidance</div><div class="hint">Also show the street to turn onto, the exit number and a roundabout picture with its exit on the windshield.</div></div><div class="sw"></div></div>
+    <div class="rowItem" style="background:#1a2331"><div class="txt"><div class="label">Other HUD <span class="tag">new</span></div><div class="hint">Use the BYD Mate HUD frame format for the windshield display instead of the built-in frame.</div></div><div class="sw on"></div></div>
+
+    <div class="divider"></div>
+    <div class="rowItem"><div class="txt"><div class="label">Steering wheel voice button</div><div class="hint">Press the voice button on the wheel during a drive to hear the current direction again. Needs Vela's key access, which you turn on in Android Settings.</div></div><div class="sw"></div></div>
+  </div>
+
+  <div class="phone">
+    <div class="topbar"><span class="back">‹</span> BYD vehicle</div>
+    <div class="intro">Before 0926 path — the ADB switch is hidden, the rest is identical.</div>
+    <div class="groupTitle">Instrument cluster</div>
+
+    <div style="padding:2px 18px 2px 18px;font-size:12.5px;color:#98a3b3">Cluster software version</div>
+    <div class="pickRow"><span class="radio"></span> 0926 and later (reach the cluster through debugging)</div>
+    <div class="pickRow sel"><span class="radio"></span> Before 0926 (no debugging needed)</div>
+    <div style="padding:4px 18px 6px;font-size:12px;line-height:17px;color:#98a3b3">The cluster display is visible to apps. Vela uses the normal display route and does not use adb.</div>
+    <div class="divider"></div>
+
+    <div class="rowItem"><div class="txt"><div class="label">Map on the instrument cluster</div><div class="hint">Draw Vela's navigation map on the driver's cluster display while you drive.</div></div><div class="sw on"></div></div>
+    <div class="hint" style="padding:0 18px 8px 18px">No cluster display found on this device.</div>
+    <div class="pickRow sel" style="margin-bottom:8px"><span class="radio"></span> shared_fission_bg_XDJAScreenProjection_0</div>
+    <div class="divider"></div>
+
+    <div class="rowItem"><div class="txt"><div class="label">Turn arrows on the cluster</div><div class="hint">Send the turn arrow and distance to the cluster's built-in navigation view on a car that supports it.</div></div><div class="sw"></div></div>
+    <div class="divider"></div>
+
+    <div class="rowItem"><div class="txt"><div class="label">Windshield head-up display</div><div class="hint">Send the turn arrow, distance, road and arrival time to the car's windshield display while you drive.</div></div><div class="sw off"></div></div>
+    <div class="rowItem" style="background:#1a2331"><div class="txt"><div class="label">Other HUD <span class="tag">new</span></div><div class="hint">Use the BYD Mate HUD frame format for the windshield display instead of the built-in frame.</div></div><div class="sw"></div></div>
+    <div class="divider"></div>
+    <div class="rowItem"><div class="txt"><div class="label">Steering wheel voice button</div><div class="hint">Press the voice button on the wheel during a drive to hear the current direction again.</div></div><div class="sw"></div></div>
+    <div style="padding:10px 18px 16px;font-size:12px;line-height:17px;color:#98a3b3">Cluster and wheel status: ADB cluster route — not present (not used on pre-0926 software).</div>
+  </div>
+
+  <div class="note">
+    <h3>What changed in this round</h3>
+    <p><b>1. The three items are available on both paths.</b> “Turn arrows on the cluster”, “Windshield head-up display” and the steering-wheel voice button are outside the firmware/ADB gate, so they render on pre-0926 and 0926+ alike. Only the “Reach the cluster through debugging” switch is gated (by firmware path and by whether the app already sees a cluster display).</p>
+    <p><b>2. Other HUD toggle.</b> New <code>OtherHudPref</code> (key <code>other_hud_on</code>, default off) and a toggle under the windshield HUD, after Detailed guidance:</p>
+    <ul>
+      <li><code>OtherHudFrame</code> in <code>app/src/main/java/app/vela/vehicle/OtherHudFrame.kt</code> — ported from BYD Mate's <code>HudProtobufBuilder</code>: same field order (f2, f6, f7, f8, f9, f10, f11, f16, f26, f28, f33), <code>gaodeToF28</code> id table, 11 m floor, f33 progress, clear frame (f6=255, f16=1).</li>
+      <li><code>SomeIpHud</code> sends this frame when the toggle is on (LAUNCHERMAP gaode codes, existing arrow PNG, road, ETA, remaining distance) and skips the rich map-window card.</li>
+      <li>Diagnostics gets a new line: <code>Other HUD (BYD Mate frame)</code>. Search index and SPEC/FEATURES updated too.</li>
+    </ul>
+    <p>Not ported from BYD Mate: its own SOME/IP bridge/transport, arming/CAN/Amap channels, speed-sign PNG and the helper daemon — Vela keeps its existing <code>SomeIpHudTransport</code>.</p>
+    <p style="color:#8e99a8">Wording shortened for space; not compiled here (local SDK lacks compileSdk 37).</p>
+  </div>
+
+</div>
+</body></html>

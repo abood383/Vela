@@ -18,7 +18,7 @@ import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.car.app.CarContext
+import android.content.Context
 import app.vela.core.model.LatLng
 import app.vela.core.model.Route
 import app.vela.core.nav.TurnArrowGeometry
@@ -59,7 +59,7 @@ import org.maplibre.android.geometry.LatLng as MLLatLng
  * The renderer falls back to snapshots on an exception, on no frame within [FIRST_FRAME_MS] of
  * the style loading, or on a render error ([CarMapRenderer.liveFailed]).
  */
-internal class CarLiveMap(private val carContext: CarContext, private val r: CarMapRenderer) {
+internal class CarLiveMap(private val carContext: Context, private val r: CarMapRenderer) {
 
     companion object {
         /** A map that has loaded its style and drawn no frame by then is not drawing. */

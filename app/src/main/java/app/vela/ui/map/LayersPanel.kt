@@ -92,12 +92,15 @@ import kotlin.math.roundToInt
  * the gate that decides when the button shows.
  */
 @Composable
-internal fun BoxScope.LayersCorner(vm: MapViewModel, darkTheme: Boolean) {
+internal fun BoxScope.LayersCorner(vm: MapViewModel, darkTheme: Boolean, showCluster: Boolean = false) {
     var open by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     // The button takes the accent while something beyond the default map is on. 3D buildings are
     // on by default, so they do not count.
     val anyLayerOn = SatelliteLayer.on.value || Traffic.on.value || TransitLayer.on.value || BikeShareLayer.on.value || Topography.on.value
     val statusBars = WindowInsets.statusBars
+    // The cluster control follows the same round/square language as the other map buttons.
+    val shape = app.vela.ui.MapButtonShape.shape()
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
@@ -111,20 +114,51 @@ internal fun BoxScope.LayersCorner(vm: MapViewModel, darkTheme: Boolean) {
             // layout, so the move costs no recomposition.
             .offset { IntOffset(0, TopButtons.topPx(this, statusBars.getTop(this))) },
     ) {
-        Surface(
-            color = mapButtonColor(darkTheme),
-            shape = CircleShape,
-            border = mapButtonRing(darkTheme),
-            shadowElevation = 3.dp,
-            modifier = Modifier.size(LAYERS_BUTTON_SIZE).dpadHighlight(CircleShape),
-        ) {
-            IconButton(onClick = { open = true }) {
-                Icon(
-                    SymOutlined.Layers,
-                    contentDescription = stringResource(R.string.map_layers),
-                    tint = if (anyLayerOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(2.dp),
-                )
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(
+                color = mapButtonColor(darkTheme),
+                shape = shape,
+                border = mapButtonRing(darkTheme),
+                shadowElevation = 3.dp,
+                modifier = Modifier.size(LAYERS_BUTTON_SIZE).dpadHighlight(shape),
+            ) {
+                IconButton(onClick = { open = true }) {
+                    Icon(
+                        SymOutlined.Layers,
+                        contentDescription = stringResource(R.string.map_layers),
+                        tint = if (anyLayerOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(2.dp),
+                    )
+                }
+            }
+            if (showCluster) {
+                val clusterOn = app.vela.ui.ClusterMapPref.on.value
+                val alwaysOn = app.vela.ui.ClusterAlwaysPref.on.value
+                Surface(
+                    color = mapButtonColor(darkTheme),
+                    shape = shape,
+                    border = mapButtonRing(darkTheme),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.size(LAYERS_BUTTON_SIZE).dpadHighlight(shape),
+                ) {
+                    IconButton(
+                        onClick = { app.vela.ui.ClusterAlwaysPref.toggle(ctx) },
+                        enabled = clusterOn,
+                    ) {
+                        Icon(
+                            Sym.Dashboard,
+                            contentDescription = stringResource(
+                                if (alwaysOn) R.string.map_cluster_always_on else R.string.map_cluster_always_off,
+                            ),
+                            tint = when {
+                                alwaysOn -> MaterialTheme.colorScheme.primary
+                                clusterOn -> MaterialTheme.colorScheme.onSurfaceVariant
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                            },
+                            modifier = Modifier.padding(2.dp),
+                        )
+                    }
+                }
             }
         }
         // VelaMenu, not a bare DropdownMenu (docs/dpad.md): a Popup cannot be pre-focused, so a
@@ -169,7 +203,10 @@ internal object TopButtons {
     /** For the compass: how far below [topPx] it sits. Under the layers button, or in its place
      *  with the button switched off. Landscape is a row shorter, so the step is too. */
     fun compassStepPx(density: Density, landscape: Boolean): Int = with(density) {
-        if (!app.vela.ui.LayersButton.on.value) 0 else (if (landscape) 66.dp else 72.dp).roundToPx()
+        val layersOn = app.vela.ui.LayersButton.on.value
+        val clusterOn = app.vela.ui.ClusterMapPref.on.value
+        val buttons = if (layersOn && clusterOn) 2 else if (layersOn || clusterOn) 1 else 0
+        if (buttons == 0) 0 else (if (landscape) 66.dp else 72.dp).roundToPx() * buttons + (if (buttons > 1) 6.dp.roundToPx() else 0)
     }
 }
 

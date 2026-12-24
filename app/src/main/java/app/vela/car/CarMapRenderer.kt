@@ -1,5 +1,6 @@
 package app.vela.car
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
@@ -66,7 +67,8 @@ import kotlin.math.roundToInt
  * tiles seen online, as the phone does (`BasemapPick.forCar`).
  */
 class CarMapRenderer(
-    private val carContext: CarContext,
+    // A CarContext for Android Auto; any Context for a surface of Vela's own (the cluster map).
+    private val carContext: Context,
     private val locationProvider: LocationProvider,
     private val navSession: NavSession,
     private val basemapStore: app.vela.offline.BasemapTileStore? = null,
@@ -669,7 +671,10 @@ class CarMapRenderer(
             app.vela.ui.theme.ThemeMode.LIGHT -> false
             app.vela.ui.theme.ThemeMode.DARK, app.vela.ui.theme.ThemeMode.AMOLED -> true
             app.vela.ui.theme.ThemeMode.AUTO -> app.vela.ui.theme.AppTheme.night.value
-            else -> runCatching { carContext.isDarkMode }.getOrDefault(false)
+            else -> runCatching {
+                (carContext as? CarContext)?.isDarkMode
+                    ?: ((carContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+            }.getOrDefault(false)
         }
     }
 

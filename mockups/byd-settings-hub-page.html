@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vela BYD - Settings theme: BYD vehicle</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#12151a;color:#e8eaed;font-family:Roboto,"Segoe UI",Arial,sans-serif}
+  .title{padding:18px 24px 8px;font-size:18px;font-weight:600;color:#c9d1dc}
+  .title small{display:block;margin-top:5px;font-size:12.5px;font-weight:400;color:#8e99a8;line-height:1.45}
+  .row{display:flex;flex-wrap:wrap;gap:18px;padding:14px 24px 24px;align-items:flex-start}
+  .phone{width:360px;background:#101318;border:1px solid #2f3742;border-radius:22px;overflow:hidden;flex:0 0 auto}
+  .topbar{height:56px;padding:0 8px 0 4px;display:flex;align-items:center;gap:6px;background:#171b22;border-bottom:1px solid #232a34;font-size:19px;font-weight:600}
+  .back{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:300;color:#c5ccd8}
+  .groupTitle{padding:16px 18px 4px;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#8ab4f8}
+  .rowItem{display:flex;align-items:flex-start;gap:14px;padding:12px 18px}
+  .rowItem + .rowItem{border-top:1px solid #20272f}
+  .txt{flex:1;min-width:0}
+  .label{font-size:15px;line-height:20px;color:#e8eaed}
+  .hint{margin-top:2px;font-size:12.5px;line-height:17px;color:#98a3b3}
+  .hint.warn{color:#f2b95c}
+  .hint.good{color:#83d7b0}
+  .sw{flex:0 0 42px;width:42px;height:24px;border-radius:14px;position:relative;background:#333c48;border:1px solid #596476;margin-top:3px}
+  .sw.on{background:#3b6ff0;border-color:#3b6ff0}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#b8c2d2}
+  .sw.on::after{right:2px;left:auto;background:#fff}
+  .sub{padding:2px 18px 10px 72px;font-size:13.5px;line-height:18px;color:#b8c2d2}
+  .sub.warn{color:#f2b95c}
+  .sub.good{color:#83d7b0}
+  .pillWrap{padding:2px 18px 12px 72px}
+  .pill{display:inline-block;border:1px solid #3a4452;background:#1b222c;border-radius:20px;padding:5px 11px;font-size:12px;color:#aeb9c9;margin:0 6px 6px 0}
+  .radioRow{display:flex;align-items:center;gap:12px;padding:8px 12px;margin:0 14px 4px 54px;border-radius:10px;background:#171e28;font-size:13.5px;color:#d6dde8}
+  .radioRow.sel{background:#25314a;border:1px solid #3d5783;margin-left:54px}
+  .radio{width:15px;height:15px;border:2px solid #8491a6;border-radius:50%;flex:0 0 auto}
+  .radioRow.sel .radio{border-color:#8ab4f8;background:radial-gradient(#8ab4f8 0 3px,transparent 4px)}
+  .sep{height:8px}
+  .note{margin:4px 18px 13px;padding:13px 14px;border-radius:12px;background:#171d27;border:1px solid #2e3745;color:#b8c3d3;font-size:13px;line-height:18px}
+  .note b{color:#e4e9f1;font-weight:600}
+  .version{display:flex;gap:10px;align-items:flex-start;padding:11px 18px;font-size:13px}
+  .version + .version{border-top:1px solid #20272f}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;background:#223322;color:#a8e0b5;font-size:11px;font-weight:600;margin-right:6px}
+  .badge.blue{background:#1f2c48;color:#a8c5ff}
+  .support{padding:4px 18px 18px;font-size:11.5px;line-height:16px;color:#7c8796}
+  .legend{width:560px;padding:2px 4px;font-size:13px;line-height:19px;color:#b2bdcc}
+  .legend h3{margin:0 0 8px;font-size:14px;color:#dbe3ee;font-weight:600}
+  .legend p{margin:0 0 10px}
+  .legend code{font-family:Consolas,monospace;font-size:12px;color:#cfe0ff;background:#19212c;border-radius:4px;padding:1px 5px}
+  .legend ul{margin:0 0 12px;padding-left:18px}
+  .legend li{margin-bottom:5px}
+</style></head><body>
+<div class="title">Settings → BYD vehicle — proposed top-level page (mockup, not a device screenshot)
+  <small>Replaces the Instrument cluster group at the bottom of Navigation. Everything BYD stays on one page, reached straight from the Settings hub.</small>
+</div>
+<div class="row">
+
+  <div class="phone">
+    <div class="topbar"><span class="back">‹</span> BYD vehicle</div>
+
+    <div class="groupTitle">Instrument cluster</div>
+    <div class="rowItem">
+      <div class="txt">
+        <div class="label">Map on the instrument cluster</div>
+        <div class="hint">Draw Vela's navigation map on the driver's cluster display while you drive, on a car that offers one. The cluster shows it only while its own navigation view is on.</div>
+      </div>
+      <div class="sw on"></div>
+    </div>
+    <div class="hint warn" style="padding:0 18px 10px 18px">No cluster display found on this device.</div>
+
+    <div class="rowItem">
+      <div class="txt">
+        <div class="label">Reach the cluster through debugging</div>
+        <div class="hint">Software 0926 and later can hide the cluster display from apps. With network debugging on in the car, Vela opens its map on the cluster through the car's own debugging connection. The car asks once to allow Vela; tick Always allow.</div>
+      </div>
+      <div class="sw on"></div>
+    </div>
+    <div class="hint good" style="padding:0 18px 10px 18px">Connected. Pick the cluster display below.</div>
+    <div class="rowItem" style="border-top:0;padding-top:2px;padding-bottom:8px">
+      <div class="txt"><div class="label" style="font-size:13.5px;color:#b8c2d2">Cluster display (shell user)</div></div>
+    </div>
+    <div style="padding-bottom:8px">
+      <div class="radioRow sel"><span class="radio"></span> Choose automatically</div>
+      <div class="radioRow"><span class="radio"></span> shared_fission_bg_XDJAScreenProjection_0</div>
+      <div class="radioRow"><span class="radio"></span> shared_fission_bg_XDJAScreenProjection_1</div>
+      <div class="radioRow"><span class="radio"></span> fission_bg_xdjaVirtualSurface</div>
+    </div>
+
+    <div class="sep"></div>
+    <div class="rowItem">
+      <div class="txt">
+        <div class="label">Turn arrows on the cluster</div>
+        <div class="hint">Send the turn arrow and distance to the cluster's built-in navigation view on a car that supports it. Independent of the map above.</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+    <div class="rowItem">
+      <div class="txt">
+        <div class="label">Windshield head-up display</div>
+        <div class="hint">Send the turn arrow, distance, road and arrival time to the car's windshield display while you drive, on a car that has one.</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+    <div class="rowItem">
+      <div class="txt">
+        <div class="label">Steering wheel voice button</div>
+        <div class="hint">Press the voice button on the wheel during a drive to hear the current direction again. Needs Vela's key access, which you turn on in Android Settings.</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+
+    <div class="groupTitle">Firmware paths</div>
+    <div class="version"><div><span class="badge">no ADB</span><b>Software version before 0926</b></div></div>
+    <div class="version"><div style="color:#b8c2d2">The cluster display is visible to apps. The map uses the normal Android Presentation route; the debugging switch is never shown (it appears only when no cluster display is found).</div></div>
+    <div class="version"><div><span class="badge blue">ADB</span><b>Software version 0926 and later</b></div></div>
+    <div class="version"><div style="color:#b8c2d2">The firmware hides the container's cluster displays from apps. Turn on network debugging in the car, let Vela use the car's own adb, approve the car's prompt once, then identify the cluster screen in the picker above.</div></div>
+
+    <div class="support">BYD integrations are off by default and never touch a phone or an unrelated head unit. Diagnostics: Cluster and wheel status.</div>
+  </div>
+
+  <div class="legend">
+    <h3>What this preview is for</h3>
+    <p>This is the proposed Settings structure with a dedicated <b>BYD vehicle</b> entry in the Settings hub, instead of the Instrument cluster group hidden at the bottom of Navigation. The page keeps the existing controls and texts from <code>VehicleSettings.kt</code> and adds a plain-language firmware note above the debugging switch.</p>
+    <h3>Firmware rule</h3>
+    <ul>
+      <li><b>Before 0926</b> — no ADB: the Presentation path works. If any cluster display is already visible to the app, the debugging route is not offered at all; the picker lists the normal presentation targets.</li>
+      <li><b>0926 and later</b> — if the app finds no cluster display, the "Reach the cluster through debugging" path takes over: connect to the car's adb (port 5555), ask for network debugging and the car's one-time approval, read <code>dumpsys display</code>, and let the driver pick the cluster display.</li>
+      <li>State messaging stays the same: under "No cluster display found on this device." the switch exposes CONNECTING, AWAITING_APPROVAL, READY, NO_ADB and FAILED, with Try again under every non-ready state.</li>
+    </ul>
+    <p>The page also gathers the FCE cluster HUD, windshield HUD, detailed windshield guidance and wheel voice button, which already live in the same settings group today.</p>
+  </div>
+
+</div>
+</body></html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vela BYD cluster ADB route - mockup</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#14171c;color:#e8eaed;font-family:Roboto,"Segoe UI",Arial,sans-serif;}
+  .board{display:flex;flex-wrap:wrap;gap:22px;padding:26px;width:1720px;}
+  .card{background:#1c2027;border:1px solid #2c323c;border-radius:16px;padding:18px;}
+  .card h3{margin:0 0 12px;font-size:15px;font-weight:500;color:#9aa4b2;letter-spacing:.3px;text-transform:uppercase}
+  .phone{width:390px;background:#101318;border-radius:22px;padding:0;overflow:hidden;border:1px solid #333a45}
+  .topbar{background:#171b22;padding:14px 18px;font-size:20px;font-weight:600;border-bottom:1px solid #262c36;display:flex;align-items:center;gap:12px}
+  .topbar .back{font-size:24px;color:#c6ccd6}
+  .sectionTitle{padding:18px 18px 6px;font-size:13px;color:#8ab4f8;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+  .row{display:flex;align-items:flex-start;gap:14px;padding:13px 18px}
+  .row + .row{border-top:1px solid #232830}
+  .row .txt{flex:1}
+  .row .label{font-size:15px;line-height:1.3}
+  .row .hint{font-size:12.5px;color:#98a2b1;line-height:1.4;margin-top:3px}
+  .switch{width:42px;height:24px;border-radius:14px;background:#5b6472;position:relative;flex:0 0 auto;margin-top:1px}
+  .switch.on{background:#5b8def}
+  .switch.dot::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .switch.on::after{left:21px}
+  .sw-off{width:44px;height:22px;border-radius:12px;background:#2b313b;border:1px solid #4a5260;position:relative;flex:0 0 auto;margin-top:1px}
+  .sw-off::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8e98a8}
+  .sw-on{width:44px;height:22px;border-radius:12px;background:#3c6ff0;position:relative;flex:0 0 auto;margin-top:1px}
+  .sw-on::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+  .hintline{padding:0 18px 12px;font-size:12.5px;color:#98a2b1;line-height:1.45}
+  .hintline.warn{color:#f2b95c}
+  .pick{padding:6px 18px 12px}
+  .pick .opt{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;font-size:14px}
+  .pick .opt.sel{background:#25314a;border:1px solid #3c5680}
+  .radio{width:16px;height:16px;border-radius:50%;border:2px solid #7f8b9d;flex:0 0 auto}
+  .pick .opt.sel .radio{border-color:#8ab4f8;background:radial-gradient(circle at center,#8ab4f8 0 4px,transparent 5px)}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#2b323d;color:#a9b3c2;margin-left:8px}
+  .clusterWrap{width:1560px;background:#0b0d10;border:1px solid #333a45;border-radius:18px;overflow:hidden}
+  .clusterBar{height:38px;background:linear-gradient(#1a1e25,#12151a);display:flex;align-items:center;gap:18px;padding:0 18px;color:#aeb7c4;font-size:13px;border-bottom:1px solid #252b34}
+  .clusterBar .sp{flex:1}
+  .dash{display:flex;align-items:center;gap:20px;height:350px;padding:10px 26px 14px;background:#0b0d10}
+  .dial{width:190px;height:190px;border-radius:50%;border:3px solid #2d3540;position:relative;flex:0 0 auto;background:radial-gradient(circle at center,#161a20 0 58%,#0c0f13 60%)}
+  .dial .num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;font-weight:700;color:#dfe5ee}
+  .dial .unit{position:absolute;left:50%;top:64%;transform:translateX(-50%);font-size:12px;color:#8b96a6}
+  .dial .arc{position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;border-top-color:#4f8cff;border-right-color:#4f8cff;transform:rotate(35deg)}
+  .screen{flex:1;height:100%;position:relative;background:#000;border:2px solid #2a313b;border-radius:14px;overflow:hidden}
+  .screen .map{position:absolute;inset:0;background:
+     linear-gradient(132deg,transparent 49.2%,#e9b44c 49.2% 50.8%,transparent 50.8%) 40% 50%/70% 100% no-repeat,
+     linear-gradient(58deg,transparent 49.4%,#f1e6c8 49.4% 50.6%,transparent 50.6%) 70% 40%/60% 100% no-repeat,
+     linear-gradient(90deg,transparent 49.5%,#7a8596 49.5% 50.5%,transparent 50.5%) 20% 60%/80% 80% no-repeat,
+     radial-gradient(circle at 22% 26%,#1d3a2a 0 18%,transparent 19%),
+     radial-gradient(circle at 78% 74%,#20303f 0 22%,transparent 23%),
+     linear-gradient(160deg,#1a2430,#0e141b);
+  }
+  .screen .route{position:absolute;left:24%;top:70%;width:58%;height:34px;border-radius:18px;background:#2f7cf6;border:3px solid #dbeafe;transform:rotate(-16deg);box-shadow:0 0 12px rgba(47,124,246,.5)}
+  .screen .chev{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-16deg);width:74px;height:74px;border-radius:50%;background:#2f7cf6;border:4px solid #fff;display:flex;align-items:center;justify-content:center}
+  .screen .chev::after{content:"";border-left:22px solid transparent;border-right:22px solid transparent;border-bottom:36px solid #fff}
+  .trip{position:absolute;left:16px;top:16px;min-width:170px;padding:9px 16px;border-radius:14px;color:#fff;text-align:center;background:#00654f}
+  .trip.delayed{background:#d93838}
+  .trip .t1{font-size:21px;font-weight:700;line-height:1.15}
+  .trip .t2{font-size:15px;line-height:1.25;margin-top:3px}
+  .hudRight{position:absolute;right:18px;top:16px;text-align:right;color:#cfd6e2;font-size:13px;line-height:1.5}
+  .hudRight b{font-size:20px;color:#fff}
+  .lbl{position:absolute;left:18px;bottom:10px;font-size:11px;color:#7d8797}
+  .caption{font-size:12px;color:#8f99a8;padding:10px 18px 14px;line-height:1.5}
+  .swatch{display:flex;gap:18px;align-items:center;padding:0 18px 12px;font-size:12px;color:#98a2b1}
+  .dotg,.dotr{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px}
+  .dotg{background:#00654f}.dotr{background:#d93838}
+</style></head><body>
+<div class="board">
+
+  <div class="card">
+    <h3>Settings → Navigation → Instrument cluster (ADB route on)</h3>
+    <div class="phone">
+      <div class="topbar"><span class="back">‹</span> Navigation</div>
+      <div class="sectionTitle">Instrument cluster</div>
+      <div class="row"><div class="txt"><div class="label">Map on the instrument cluster</div>
+        <div class="hint">Draw Vela's navigation map on the driver's cluster display while you drive, on a car that offers one. The cluster shows it only while its own navigation view is on.</div></div><div class="sw-on"></div></div>
+      <div class="hintline">No cluster display found on this device.</div>
+      <div class="row"><div class="txt"><div class="label">Reach the cluster through debugging</div>
+        <div class="hint">Some cars hide the cluster display from apps. With network debugging on in the car, Vela can open its map on the cluster through the car's own debugging connection. The car asks once to allow Vela; tick Always allow.</div></div><div class="sw-on"></div></div>
+      <div class="hintline">Connected. Pick the cluster display below.</div>
+      <div class="pick">
+        <div class="opt sel"><span class="radio"></span> Choose automatically</div>
+        <div class="opt"><span class="radio"></span> fission_bg_XDJAScreenProjection <span class="pill">shell</span></div>
+        <div class="opt"><span class="radio"></span> shared_XDJAScreenProjection_0</div>
+        <div class="opt"><span class="radio"></span> shared_XDJAScreenProjection_1</div>
+      </div>
+      <div class="row"><div class="txt"><div class="label">Turn arrows on the cluster</div>
+        <div class="hint">Send the turn arrow and distance to the cluster's built-in navigation view on a car that supports it. Independent of the map above.</div></div><div class="sw-off"></div></div>
+      <div class="row"><div class="txt"><div class="label">Windshield head-up display</div>
+        <div class="hint">Send the turn arrow, distance, road and arrival time to the car's windshield display while you drive, on a car that has one.</div></div><div class="sw-off"></div></div>
+    </div>
+    <div class="caption">mockup of the layout: toggles, hints and the shell-user display picker offered only when no cluster display is visible to the app</div>
+  </div>
+
+  <div class="card">
+    <h3>ADB state: awaiting approval / no adb</h3>
+    <div class="phone">
+      <div class="topbar"><span class="back">‹</span> Navigation</div>
+      <div class="sectionTitle">Instrument cluster</div>
+      <div class="row"><div class="txt"><div class="label">Map on the instrument cluster</div></div><div class="sw-off"></div></div>
+      <div class="row"><div class="txt"><div class="label">Reach the cluster through debugging</div></div><div class="sw-on"></div></div>
+      <div class="hintline warn">Allow Vela on the car's screen: tap Allow and tick Always allow, then tap Try again.</div>
+      <div class="pick"><div class="opt"><span class="radio"></span> Try again</div></div>
+      <div style="height:6px"></div>
+      <div class="hintline warn">The car's debugging service is not reachable. Turn on network debugging (port 5555) in the car's developer options, then tap Try again.</div>
+      <div class="pick"><div class="opt"><span class="radio"></span> Try again</div></div>
+    </div>
+    <div class="caption">first connection shows the car's "Allow debugging?" prompt; "Try again" sits under every non-READY state</div>
+  </div>
+
+</div>
+
+<div class="board" style="padding-top:0">
+  <div class="card" style="width:100%">
+    <h3>Instrument cluster display (1600 × 400 target; drawn here at 1560 × 420)</h3>
+    <div class="clusterWrap">
+      <div class="clusterBar"><span>18:42</span><span>22°C</span><span class="sp"></span><span>Vela map on cluster</span></div>
+      <div class="dash">
+        <div class="dial"><div class="arc"></div><div class="num">62</div><div class="unit">km/h</div></div>
+        <div class="screen">
+          <div class="map"></div>
+          <div class="route"></div>
+          <div class="chev"></div>
+          <div class="trip"><div class="t1">12 min</div><div class="t2">4.2 km · 18:54</div></div>
+          <div class="hudRight">Turn right in <b>300 m</b><br><span style="font-size:12px;color:#9fb0c6">King Fahd Rd</span></div>
+          <div class="lbl">CarMapRenderer: heading-up map, next turn chevron, road pill; box top-left is ClusterTripBox</div>
+        </div>
+        <div class="dial"><div class="arc"></div><div class="num">7</div><div class="unit">km range</div></div>
+      </div>
+    </div>
+    <div class="swatch"><span><span class="dotg"></span>on time: #00654F</span><span><span class="dotr"></span>behind / delayed: #D93838</span><span>text white, 21sp bold time, 15sp distance · clock; corner radius 14dp, min width 170dp</span></div>
+  </div>
+</div>
+</body></html>

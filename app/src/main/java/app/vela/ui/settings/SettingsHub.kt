@@ -95,6 +95,7 @@ internal fun SettingsHub(
             SettingsSection.DIAGNOSTICS to stringResource(R.string.settings_diagnostics),
             SettingsSection.BACKUP to stringResource(R.string.settings_backup_title),
             SettingsSection.ABOUT to stringResource(R.string.settings_about),
+            SettingsSection.VEHICLE to stringResource(R.string.settings_vehicle_screen),
         )
         if (searchQuery.isNotBlank()) {
             val matches = settingsSearchIndex(app.vela.car.CarReadiness.enabled)
@@ -243,6 +244,13 @@ internal fun SettingsHub(
             subtitle = stringResource(R.string.settings_hub_about_sub),
             modifier = rowModifier(SettingsSection.ABOUT, first = false),
             onClick = { onOpen(SettingsSection.ABOUT, null) },
+        )
+        HubRow(
+            icon = SymOutlined.DirectionsCar,
+            title = stringResource(R.string.settings_vehicle_screen),
+            subtitle = stringResource(R.string.settings_hub_vehicle_sub),
+            modifier = rowModifier(SettingsSection.VEHICLE, first = false),
+            onClick = { onOpen(SettingsSection.VEHICLE, null) },
         )
         Spacer(Modifier.height(24.dp))
     }
@@ -433,6 +441,20 @@ private val SEARCH_INDEX: List<Pair<Int, SettingsSection>> = listOf(
     R.string.settings_confirm_end_nav to SettingsSection.NAVIGATION,
     R.string.settings_speed_display to SettingsSection.NAVIGATION,
     R.string.settings_speed_upcoming to SettingsSection.NAVIGATION,
+    // BYD vehicle
+    R.string.settings_vehicle_screen to SettingsSection.VEHICLE,
+    R.string.settings_cluster_map to SettingsSection.VEHICLE,
+    R.string.settings_cluster_always to SettingsSection.VEHICLE,
+    R.string.settings_cluster_firmware to SettingsSection.VEHICLE,
+    R.string.settings_cluster_firmware_pre to SettingsSection.VEHICLE,
+    R.string.settings_cluster_firmware_adb to SettingsSection.VEHICLE,
+    R.string.settings_cluster_adb to SettingsSection.VEHICLE,
+    R.string.settings_cluster_hud to SettingsSection.VEHICLE,
+    R.string.settings_windshield_hud to SettingsSection.VEHICLE,
+    R.string.settings_windshield_detailed to SettingsSection.VEHICLE,
+    R.string.settings_other_hud to SettingsSection.VEHICLE,
+    R.string.settings_wheel_voice to SettingsSection.VEHICLE,
+    R.string.settings_vehicle_diagnostics to SettingsSection.VEHICLE,
     R.string.settings_speeding_alert to SettingsSection.NAVIGATION,
     R.string.settings_limit_drop_alert to SettingsSection.NAVIGATION,
     R.string.settings_puck_size to SettingsSection.NAVIGATION,

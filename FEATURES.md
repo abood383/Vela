@@ -33,8 +33,10 @@ What Vela Maps does today, one line per feature. How each one works is in [SPEC.
   and Black looks, or satellite), the map details (traffic, transit lines, terrain, 3D buildings)
   and where the place icons come from, the chosen ones ringed, with the Google-free switch under
   them. "Show layers button" hides it. It and the compass sit under the category chips, and move
-  up under the search bar when the chips go. The live traffic overlay shows while browsing; during
-  a drive the route line carries the traffic and the overlay is hidden.
+  up under the search bar when the chips go. With the BYD cluster map on, a driver-cluster button
+  under the layers button turns Show the map without a drive on or off from the map. The live
+  traffic overlay shows while browsing; during a drive the route line carries the traffic and the
+  overlay is hidden.
 - Satellite view is Esri World Imagery, with its capture year in the credit. Where Esri's imagery
   stops short, as it often does at zoom 17 to 19 outside towns, Google's imagery takes over as
   you zoom in; with Google off, Esri's last level is enlarged instead.
@@ -605,6 +607,27 @@ What Vela Maps does today, one line per feature. How each one works is in [SPEC.
   phone locked needs.
 - A car with an instrument-cluster display gets the turns there.
 - A car that runs Android itself can show Vela in its map panel.
+
+## On a BYD car
+
+These are off until you turn them on, each works on its own, and none has been checked on a car
+yet.
+
+- On a BYD head unit, Vela can draw its real navigation map on the driver's instrument cluster
+  while you drive, showing the same route as the phone, with the time left, distance left and
+  arrival time in a box in the top-left corner.
+- Where a BYD's firmware (0926 and later) hides the cluster from apps, Vela can reach it through
+  the car's own debugging connection, after a one-time approval on the car. The driver picks the
+  firmware path in Settings > BYD vehicle; before 0926 the adb route is not offered.
+- On a BYD cluster that has its own built-in turn view, Vela can fill it with the turn arrow and
+  distance instead.
+- On a BYD windshield head-up display, Vela can show the turn arrow, distance, road and arrival
+  time while you drive. **Other HUD** on Settings > BYD vehicle switches the glass frame to the
+  BYD Mate HUD frame format.
+- The steering wheel's voice button can repeat the current spoken direction during a drive, once
+  you enable Vela's key access in Android Settings.
+- Settings > BYD vehicle holds every BYD integration (cluster map, firmware path, turn arrows,
+  windshield HUD, wheel voice button) and shows what the car offers and why anything is unavailable.
 
 ## Phones without a touchscreen
 

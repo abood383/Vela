@@ -2401,7 +2401,8 @@ fun MapScreen(
             // View opened from a link or a map tap has no selected place and is excluded too.
             // Landscape short-circuits the vertical test: the sheet is the width-capped LEFT
             // panel there, which never reaches the top-right corner whatever its detent.
-            sheetEdge.layersBottom = layersButtonClearPx()
+            val clusterMapControl = app.vela.ui.ClusterMapPref.on.value
+            sheetEdge.layersBottom = layersButtonClearPx() + if (clusterMapControl) with(LocalDensity.current) { (42.dp + 6.dp).toPx() } else 0f
             val clearOfPlaceSheet = state.streetView == null && !state.streetViewLoading &&
                 (state.selected == null || state.pickOnMap == null && (landscapeChrome || sheetEdge.clearLayers.value))
             // The expanded/results hides are portrait-only too: the landscape panel caps below
@@ -2409,14 +2410,14 @@ fun MapScreen(
             // Not over the route chooser either (issue #405): the endpoints card owns that corner
             // and a map-style button beside a route list is noise.
             // Not in driving mode either (issue #727): the mode's X is the way back to this button.
-            if (app.vela.ui.LayersButton.on.value && !searchOpen && !state.directionsOpen && !state.areaPicking &&
+            if ((app.vela.ui.LayersButton.on.value || clusterMapControl) && !searchOpen && !state.directionsOpen && !state.areaPicking &&
                 !state.navigating && !state.replaying && !app.vela.ui.DrivingMode.on.value &&
                 (!resultsShown || landscapeChrome) &&
                 clearOfPlaceSheet
             ) {
-                // The button and its tile panel (LayersPanel.kt); the gate above is the one thing
-                // MapScreen keeps.
-                LayersCorner(vm, darkTheme)
+                // The layers button and its tile panel (LayersPanel.kt); the gate above is the
+                // one thing MapScreen keeps. The BYD cluster button sits directly below it.
+                LayersCorner(vm, darkTheme, showCluster = clusterMapControl)
             }
 
         // Tap-through: the stop timeline for a route tapped on the departure board. It fills the

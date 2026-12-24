@@ -294,6 +294,51 @@
     <string name="settings_car_lanes_hint">Off, the car\'s turn card leaves out the lane arrows, so it does not grow as a turn comes near. The phone still shows them.</string>
     <string name="settings_car_route_bar">Road ahead bar on the car screen</string>
     <string name="settings_car_route_bar_hint">Shows the road ahead bar on Android Auto, whether or not it is on for the phone. On a small car screen it is narrow.</string>
+    <!-- Car instrument cluster integrations (a BYD head unit). Off by default. -->
+    <string name="settings_vehicle_screen">BYD vehicle</string>
+    <string name="settings_hub_vehicle_sub">Instrument cluster, windshield HUD, steering wheel</string>
+    <string name="settings_vehicle_intro">BYD vehicle integrations, all off by default. A phone or an unrelated head unit offers none of them.</string>
+    <string name="settings_vehicle_group">Instrument cluster</string>
+    <string name="settings_cluster_firmware">Cluster software version</string>
+    <string name="settings_cluster_firmware_pre">Before 0926 (no debugging needed)</string>
+    <string name="settings_cluster_firmware_adb">0926 and later (reach the cluster through debugging)</string>
+    <string name="settings_cluster_firmware_pre_hint">The cluster display is visible to apps. Vela uses the normal display route and does not use adb.</string>
+    <string name="settings_cluster_firmware_adb_hint">0926 and later can hide the cluster display from apps. With network debugging on in the car, Vela identifies the cluster screen through the car\'s own debugging connection.</string>
+    <string name="settings_cluster_map">Map on the instrument cluster</string>
+    <string name="settings_cluster_map_hint">Draw Vela\'s navigation map on the driver\'s cluster display while you drive, on a car that offers one. The cluster shows it only while its own navigation view is on.</string>
+    <string name="settings_cluster_map_display">Cluster display</string>
+    <string name="settings_cluster_map_display_auto">Choose automatically</string>
+    <string name="settings_cluster_map_none">No cluster display found on this device.</string>
+    <string name="settings_cluster_always">Show the map without a drive</string>
+    <string name="settings_cluster_always_hint">Keep Vela\'s map on the cluster display while you are not navigating, as a follow map. Off, the map appears only while a drive is on.</string>
+    <string name="settings_cluster_adb">Reach the cluster through debugging</string>
+    <string name="settings_cluster_adb_hint">Some cars hide the cluster display from apps. With network debugging on in the car, Vela can open its map on the cluster through the car\'s own debugging connection. The car asks once to allow Vela; tick Always allow.</string>
+    <string name="settings_cluster_adb_connecting">Connecting to the car\'s debugging service…</string>
+    <string name="settings_cluster_adb_approve">Allow Vela on the car\'s screen: tap Allow and tick Always allow, then tap Try again.</string>
+    <string name="settings_cluster_adb_ready">Connected. Pick the cluster display below.</string>
+    <string name="settings_cluster_adb_no_adb">The car\'s debugging service is not reachable. Turn on network debugging (port 5555) in the car\'s developer options, then tap Try again.</string>
+    <string name="settings_cluster_adb_failed">The car refused to open the map on the cluster. Tap Try again, or turn this off.</string>
+    <string name="settings_cluster_adb_retry">Try again</string>
+    <string name="settings_cluster_hud">Turn arrows on the cluster</string>
+    <string name="settings_cluster_hud_hint">Send the turn arrow and distance to the cluster\'s built-in navigation view on a car that supports it. Independent of the map above.</string>
+    <string name="settings_cluster_hud_absent">This head unit does not offer the cluster navigation service.</string>
+    <string name="settings_windshield_hud">Windshield head-up display</string>
+    <string name="settings_windshield_hud_hint">Send the turn arrow, distance, road and arrival time to the car\'s windshield display while you drive, on a car that has one.</string>
+    <string name="settings_windshield_detailed">Detailed windshield guidance</string>
+    <string name="settings_windshield_detailed_hint">Also show the street to turn onto, the exit number and a roundabout picture with its exit on the windshield. Turn this off if your windshield display goes blank.</string>
+    <string name="settings_other_hud">Other HUD</string>
+    <string name="settings_other_hud_hint">Use the BYD Mate HUD frame format for the windshield display instead of the built-in frame.</string>
+    <string name="settings_windshield_hud_absent">This head unit does not offer the windshield display service.</string>
+    <string name="settings_credits">Credits</string>
+    <string name="settings_credits_line" translatable="false">Vela BYD, the BYD edition of Vela, by Sheikh Talal Zaki, Abdulla Al Hosani and Khaled Wasel. Built on Vela by PimpinPumpkin (GPLv3).</string>
+    <string name="settings_wheel_voice">Steering wheel voice button</string>
+    <string name="settings_wheel_voice_hint">Press the voice button on the wheel during a drive to hear the current direction again. Needs Vela\'s key access, which you turn on in Android Settings.</string>
+    <string name="settings_wheel_voice_enabled">On: Vela reads the wheel\'s voice button during a drive.</string>
+    <string name="settings_wheel_voice_open">Open accessibility settings</string>
+    <string name="settings_vehicle_diagnostics">Cluster and wheel status</string>
+    <!-- The steering-wheel accessibility service, shown in Android\'s accessibility list and its enable dialog. -->
+    <string name="steering_wheel_a11y_label">Vela steering wheel keys</string>
+    <string name="steering_wheel_a11y_description">Lets Vela read the steering wheel\'s voice button while you are navigating, to repeat the current spoken direction. Vela reads no screen content and takes no other key.</string>
     <string name="mapvm_area_pack_big">Offline search here uses the place pack for all of %1$s. Get it from Settings > Offline maps.</string> <!-- format: %1$s country or state name -->
     <string name="settings_places_shared_pack">Places cover all of %1$s (%2$s)</string> <!-- format: %1$s country or state name, %2$s a size like "1.9 GB" -->
     <string name="settings_routing_places_downloading">Saving places · %1$d%%</string> <!-- format -->
@@ -1388,6 +1433,8 @@
         <item quantity="other">Updated %d min ago</item>
     </plurals>
     <string name="map_layers">Layers</string>
+    <string name="map_cluster_always_on">Hide the map on the instrument cluster</string>
+    <string name="map_cluster_always_off">Show the map on the instrument cluster without a drive</string>
     <string name="map_layers_type">Map type</string>
     <string name="map_layers_details">Map details</string>
     <string name="map_layers_places_title">Place icons</string>
