@@ -169,6 +169,12 @@ Onboarding.openDonate(context)
                 }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         )
+        Text(
+            stringResource(R.string.settings_version_built_by),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
         GroupDivider()
         // Who Android says installed this build. Android Auto only lists a navigation app whose
         // install source is Play, which King Installer and AAEnabler set on purpose, and a
